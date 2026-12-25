@@ -264,6 +264,7 @@
     drawPins();
     if (window.OQMTerrain) OQMTerrain.drawPois(ctx, md, view, discovered, "names");   // TT-86: POI names on top of markers
     if (window.OQMNesting && OQMNesting.draw) OQMNesting.draw(ctx, view);   // TT-91: numbered nesting spot rings, above markers + labels
+    if (window.OQMRoute && OQMRoute.draw) OQMRoute.draw(ctx, view);   // nearest spawn + collect route, under the player dot
     drawPlayer();                                  // TT-90: player arrow on top of POI labels so it is never hidden
     if (window.OQMGPS && OQMGPS.draw) OQMGPS.draw(ctx, view);   // TT-94: GPS route line + pulsing target beacon on top
   }
@@ -414,14 +415,25 @@
     }
     Object.keys(questKinds).forEach(function (k) { scan(k, markerPx(true)); });
     (st.layers || []).forEach(function (k) { if (!questKinds[k]) scan(k, markerPx(false)); });
-    if (!best) { tip.hidden = true; canvas.style.cursor = ""; return; }
+    var facts = function (x, y) { return window.OQMRoute && OQMRoute.tipHtml ? OQMRoute.tipHtml(x, y) : ""; };
+    var s = size();
+    if (!best) {                                   // no marker here: name the area under the pointer
+      var u = toUnits(px, py), onCanvas = px >= 0 && py >= 0 && px <= s.w && py <= s.h;   // not while the pointer is over the side panel
+      var area = onCanvas && u[0] >= 0 && u[0] <= 500 && u[1] >= 0 && u[1] <= 500 ? findPoiAt(u[0], u[1]) : null;
+      canvas.style.cursor = "";
+      if (!area) { tip.hidden = true; return; }
+      tip.innerHTML = '<div><b>' + esc(area.name) + '</b><span>Area</span>' + facts(u[0], u[1]) + '</div>';
+      tip.hidden = false;
+      tip.style.left = Math.min(px + 16, s.w - tip.offsetWidth - 6) + "px";
+      tip.style.top = Math.max(4, py - tip.offsetHeight - 12) + "px";
+      return;
+    }
     var L = md.layers[best.key], poi = findPoiAt(best.p[0], best.p[1]);
     var svg = svgOf(best.key);
     tip.innerHTML = (svg ? '<img src="' + esc(svg) + '" alt="">' : "") + '<div><b>' + esc(L.name) + '</b><span>' + esc(L.category || "") +
       (poi ? " · " + esc(poi.name) : "") + '</span>' +
-      (LAYER_HINT[best.key] ? '<span class="hint">' + esc(LAYER_HINT[best.key]) + '</span>' : "") + '</div>';
+      (LAYER_HINT[best.key] ? '<span class="hint">' + esc(LAYER_HINT[best.key]) + '</span>' : "") + facts(best.p[0], best.p[1]) + '</div>';
     tip.hidden = false;
-    var s = size();
     tip.style.left = Math.min(px + 16, s.w - tip.offsetWidth - 6) + "px";
     tip.style.top = Math.max(4, py - tip.offsetHeight - 12) + "px";
   }
@@ -579,6 +591,7 @@
             (t.type === "water_restore" ? " (water restore)" : t.type === "deliver" ? " (deliver)" : "") + '</div>';
           if (!rows.length && it.kinds.length) html += '<div class="note">Not on this map.</div>';
           rows.forEach(function (x) { html += kindRow(x, inArea(x.kind, q.region_id)); });
+          if (rows.length && window.OQMRoute && OQMRoute.itemSlot) html += OQMRoute.itemSlot(qid, it.id);
           html += "</div>";
         });
       });
@@ -587,6 +600,7 @@
         '<button class="small quiet" data-act="zoom">Zoom to</button></div></div>';
     });
     $("active").innerHTML = html || '<div class="note">No active quest. Search below and click a quest.</div>';
+    if (window.OQMRoute && OQMRoute.refresh) OQMRoute.refresh();          // nearest + route follow the quests and shown kinds
     var b = $("replace-banner");
     if (replaceOld) {
       var oq = md.quests.filter(function (x) { return x.id === replaceOld; })[0];
@@ -634,6 +648,7 @@
     Array.prototype.forEach.call($("layer-groups").querySelectorAll("[data-some]"), function (e) { e.indeterminate = true; });
     $("layer-count").textContent = !groups.length ? "No item matches." : st.layers.length ? st.layers.length + " layers on" : "";
     if (window.OQMTerrain && OQMTerrain.syncPanel) OQMTerrain.syncPanel(md);
+    if (window.OQMRoute && OQMRoute.decorateLayers) OQMRoute.decorateLayers();   // zoom-to-all button on every item
   }
   function renderSearch() {
     var text = $("quest-search").value, r = QS.search(md, text, resultLimit, filters), html = "";
@@ -655,13 +670,13 @@
     var html = "";
     Object.keys(CAT.shell_kinds || {}).forEach(function (k) {
       var L = md.layers[(md.shell_layers || {})[k] || k], st2 = CAT.shell_kinds[k], kd = (CAT.kinds || {})[k];
-      var iconPath = (L && L.icon) || (kd && kd.icon);
       var svgKey = (md.shell_layers || {})[k] || k;
       if (cur === "gondwa_tlc" && md.layers[svgKey]) {
         html += '<div class="kind"><img class="mk" src="assets/icons/' + esc(svgKey) + '.svg" alt="" style="border-color:' + esc(st2.ring) + '">'
           + '<span class="k-name">' + esc(st2.label) + '</span><span class="k-count">' + (L ? L.points.length + " on " + md.name : "not on " + md.name) + "</span></div>";
         return;
       }
+      var iconPath = (L && L.icon) || (kd && kd.icon);
       if (!iconPath) return;
       html += '<div class="kind"><img src="data/' + esc(iconPath) + '" alt="" style="border-color:' + esc(st2.ring) + '"><span class="k-name">' +
         esc(st2.label) + '</span><span class="k-count">' + (L ? L.points.length + " on " + md.name : "not on " + md.name) + "</span></div>";
@@ -761,6 +776,7 @@
     }
     updatePlayerReadout();
     if (window.OQMGPS && OQMGPS.updateHud) OQMGPS.updateHud();   // TT-94: live distance / turn cue every position tick
+    if (window.OQMRoute && OQMRoute.tick) OQMRoute.tick();       // nearest + route from the new position
     if ($("auto-center").checked) { panTarget = { x: x, y: y }; redraw(); } else redraw();
   }
   function poll() {
@@ -1031,7 +1047,9 @@
         var poi = findPoiAt(u[0], u[1]);
         $("coords").textContent = u[0].toFixed(1) + ", " + u[1].toFixed(1) + (poi ? " · " + poi.name : "");
       }
-      if (!drag) showMarkerTip(e.clientX - r.left, e.clientY - r.top);
+      // buttons and panels sitting on top of the map (#map-tools, popups, GPS bar) are not the map: no hover box behind them
+      var overMap = !e.target || e.target === canvas;
+      if (!drag && overMap) showMarkerTip(e.clientX - r.left, e.clientY - r.top);
       else hideMarkerTip();
       if (!drag) return;
       var dist = Math.hypot(e.clientX - drag.x, e.clientY - drag.y);
@@ -1114,6 +1132,22 @@
       viewScale: function () { return view.scale; }, redraw: redraw
     });
     nestMounted = true;
+  }
+  if (window.OQMRoute && OQMRoute.mount) {
+    OQMRoute.mount({
+      current: function () { return cur; },
+      bounds: function () { return md && md.bounds; },
+      player: function () { return players[cur] || null; },
+      wanted: function () { return md && st ? QS.wanted(st, md) : []; },
+      layerPoints: function (k) { return md && md.layers[k] ? md.layers[k].points : []; },
+      inArea: inArea,
+      redraw: redraw,
+      resize: resize,
+      fit: function (x0, y0, x1, y1) { panTarget = null; fitBox(x0, y0, x1, y1); },
+      showLayer: function (k) { if (md.layers[k] && st.layers.indexOf(k) < 0) setLayerKeys([k], true); },
+      status: status
+    });
+    OQMRoute.refresh();
   }
   if (window.OQMGPS && OQMGPS.mount) {
     OQMGPS.mount({

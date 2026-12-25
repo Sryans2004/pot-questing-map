@@ -1,0 +1,11 @@
+/* Quest map: nearest + collect route line in the quest card, map tool buttons, zoom-to-all, hover-box facts. */
+.route-line { margin: 3px 0 2px 4px; padding: 3px 7px; border-left: 3px solid #ffd54a; background: rgba(255,213,74,.08); color: #ffe7a0; font-size: 12px; border-radius: 0 5px 5px 0; }
+.route-line[hidden] { display: none; }
+.map-tools { position: absolute; z-index: 11; top: 10px; right: 10px; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.map-tools button { padding: 5px 10px; font-size: 12px; background: rgba(27,31,37,.92); border-color: #3a424e; box-shadow: 0 2px 6px rgba(0,0,0,.5); }
+.map-tools button.mt-on { background: #5a4a12; border-color: #ffd54a; color: #ffe7a0; font-weight: 600; }
+.kind .zoom-all { flex: none; padding: 0 6px; font-size: 14px; line-height: 18px; margin-left: 2px; }
+.marker-tip .tip-xy { color: #8f99a8; font-size: 11px; }
+.marker-tip .tip-dist { color: #ffd54a; font-size: 12px; font-weight: 600; }
+#main:fullscreen { background: #101317; }
+.kind .zoom-all .zoom-all-icon { display: block; pointer-events: none; }
