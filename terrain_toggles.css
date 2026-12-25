@@ -1,0 +1,18 @@
+/* J1003: Map Display & Quick Toggles panel */
+.display-quick { margin: 6px 0 10px; padding: 8px 10px; border: 1px solid #2c3642; border-radius: 8px; background: #141a21; }
+.display-quick .dq-title { font-weight: 700; font-size: 13px; color: #f3d38b; margin-bottom: 6px; letter-spacing: .2px; }
+.display-quick .dq-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 10px; }
+.display-quick .dq-item { display: flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer; padding: 3px 4px; border-radius: 5px; }
+.display-quick .dq-item:hover { background: #1d2630; }
+.display-quick .dq-item input { accent-color: #f3d38b; width: 15px; height: 15px; }
+/* TT-86: discovered POIs reset + Food / Metabolism */
+.display-quick .dq-discovered { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+.metabolism .metab-grid { display: grid; grid-template-columns: 1fr; gap: 4px; }
+.metab-btn { display: flex; justify-content: space-between; align-items: center; gap: 8px; width: 100%; text-align: left;
+  background: #1b232c; color: #d6dde6; border: 1px solid #33404e; border-radius: 6px; padding: 5px 9px; font-size: 12.5px; cursor: pointer; }
+.metab-btn:hover { background: #243040; }
+.metab-btn.on { background: #3a2f12; border-color: #f3b93b; color: #ffe2a0; font-weight: 700; }
+.metab-btn .metab-count { font-size: 11px; opacity: .8; }
+
+/* TT-90: one-line hint under the Drinkable Water toggle (like potservers.net) */
+.display-quick .dq-hint { grid-column: 1 / -1; font-size: 11px; color: #9fb3c8; margin: -2px 0 2px 25px; line-height: 1.3; }

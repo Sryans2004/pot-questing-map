@@ -1,0 +1,14 @@
+/* GitHub Pages copy: phone layout. Desktop is unchanged. */
+#map { touch-action: none; }
+#pages-static-note { margin: 6px 0 0; padding: 6px 8px; border: 1px solid #3d4a3a; border-radius: 6px;
+  background: #1d261d; color: #b9d6b0; font-size: 12px; }
+@media (max-width: 760px) {
+  #side { position: fixed; z-index: 25; left: 0; top: 0; bottom: 0; width: min(88vw, 380px); min-width: 0;
+    max-width: 88vw; box-shadow: 4px 0 18px rgba(0,0,0,.55); }
+  body.sidebar-collapsed #side, html.sidebar-collapsed-pre body #side { width: 0; min-width: 0; }
+  #sidebar-toggle { left: min(88vw, 380px); width: 34px; height: 56px; }
+  body.sidebar-collapsed #sidebar-toggle, html.sidebar-collapsed-pre body #sidebar-toggle { left: 8px; }
+  #main { width: 100%; }
+  button, select, input[type=search], input[type=text] { min-height: 34px; }
+  .gps-hud { max-width: calc(100% - 24px); }
+}

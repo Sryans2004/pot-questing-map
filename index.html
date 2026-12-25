@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PoT Questing Map</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
+<link rel="apple-touch-icon" href="assets/favicon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="app.css">
+  <link rel="stylesheet" href="terrain_toggles.css">
+<link rel="stylesheet" href="pages-static.css">
+  <script>/* TT-94: apply saved sidebar state before first paint (no flash) */
+  try { if (localStorage.getItem("oqm_sidebar_collapsed") === "1") document.documentElement.className += " sidebar-collapsed-pre"; } catch (e) {}
+  </script>
+</head>
+<body>
+<aside id="side">
+  <header>
+    <h1><img class="brand-icon" src="assets/favicon.png" alt=""> PoT Questing Map</h1>
+    <select id="map-select" aria-label="Map">
+      <option value="gondwa_tlc">Gondwa TLC</option>
+    </select>
+  </header>
+
+  <section id="active-section">
+    <div class="section-head">
+      <h2>Quests</h2>
+      <div class="btns">
+        <button id="refresh-all" class="small" title="Re-load the active quest(s) from the quest data and redraw their spawns">&#x21bb; Refresh</button>
+        <button id="clear-all" class="small quiet" title="Remove all active quests">Clear</button>
+      </div>
+    </div>
+    <div class="auto-quest-bar">
+      <button id="auto-quest-toggle" class="auto-btn" title="Passively read active quests from the game HUD (screen capture + local CPU OCR)">Auto-detect quests: Off</button>
+      <button id="detect-quests-now" class="small quiet" title="Run quest OCR right now">Detect now</button>
+    </div>
+    <div id="auto-quest-status" class="note">Auto-detect is off.</div>
+    <div id="status" class="status" role="status"></div>
+    <div id="active"></div>
+  </section>
+
+  <section id="search-section">
+    <div id="replace-banner" class="banner" hidden></div>
+    <input id="quest-search" type="search" placeholder="Search quests (name, place, item)..." autocomplete="off">
+    <div class="filters">
+      <select id="f-type" aria-label="Quest type"></select>
+      <select id="f-share" aria-label="Group or solo">
+        <option value="">Group + solo</option><option value="solo">Solo</option><option value="group">Group</option>
+      </select>
+      <select id="f-who" aria-label="Made for"></select>
+      <select id="f-avail" aria-label="Availability">
+        <option value="">Any availability</option><option value="ok">Hide quests with a warning</option><option value="warn">Only quests with a warning</option>
+        <option value="no-switch">No server switch</option><option value="switch">Has server switch</option>
+      </select>
+    </div>
+    <div id="search-count" class="note"></div>
+    <div id="search-results"></div>
+    <button id="search-more" class="small quiet" hidden>Show more</button>
+  </section>
+
+  <section id="nesting-section">
+    <div class="section-head">
+      <h2><button type="button" id="nesting-toggle" class="nest-head" aria-expanded="true" aria-controls="nesting-body">&#x25BE; Nesting</button></h2>
+    </div>
+    <div id="nesting-body"></div>
+  </section>
+
+  <section id="layers-section">
+    <div class="section-head">
+      <h2>Map layers</h2>
+      <div class="btns"><button id="layers-off" class="small quiet" title="Switch every map layer off (quest spawns stay)">All off</button></div>
+    </div>
+    <input id="layer-search" type="search" placeholder="Search items (clam, kelp, waystone)..." autocomplete="off">
+    <div id="layer-count" class="note"></div>
+    <div id="layer-groups"></div>
+  </section>
+
+  <section id="live-section">
+    <div class="section-head">
+      <h2>Player position</h2>
+      <div class="btns">
+        <button id="live-toggle" title="Follow the game minimap (screen capture only)">Start live dot</button>
+        <button id="center-me" class="quiet" title="Center the map on my dot">Center</button>
+      </div>
+    </div>
+    <div id="player-readout" class="readout">
+      <div><span class="r-label">POI</span> <strong id="player-poi">&mdash;</strong></div>
+      <div><span class="r-label">World X / Y</span> <span id="player-world-xy">&mdash;</span></div>
+    </div>
+    <div class="control-row">
+      <label for="sync-speed">Auto-sync speed</label>
+      <input type="range" id="sync-speed" min="1" max="15" step="1" value="6">
+      <span id="sync-speed-val" class="val">6/s</span>
+    </div>
+    <div class="control-row">
+      <label for="trail-mode">Trail</label>
+      <select id="trail-mode" aria-label="Player trail length">
+        <option value="0">Off</option>
+        <option value="10">Last 10</option>
+        <option value="25" selected>Last 25</option>
+        <option value="50">Last 50</option>
+        <option value="all">All</option>
+      </select>
+    </div>
+    <div class="check-row">
+      <label class="check"><input type="checkbox" id="auto-center" checked> Auto-center</label>
+      <button id="recenter-btn" class="small" hidden title="Resume following my dot">Re-center</button>
+    </div>
+    <label class="check"><input type="checkbox" id="auto-start-live"> Auto-start live dot</label>
+    <div id="live-status" class="note">Live dot is off.</div>
+    <div class="mapbug">
+      <input id="mapbug" type="text" placeholder="or paste /mapbug: (X=-47380,Y=21623,Z=-13228)" autocomplete="off">
+    </div>
+  </section>
+
+  <section id="display-section">
+    <div class="section-head">
+      <h2>Map visibility &amp; pins</h2>
+      <div class="btns">
+        <button id="drop-pin-btn" class="small quiet" title="Click map (or Shift+click anytime) to drop a personal pin">+ Drop pin</button>
+        <button id="clear-pins-btn" class="small quiet" title="Remove all personal pins on this map">Clear pins</button>
+      </div>
+    </div>
+    <label class="check"><input type="checkbox" id="colored-dots"> Colored dots (instead of icons)</label>
+    <label class="check"><input type="checkbox" id="high-vis"> Increased visibility (high-contrast halo)</label>
+    <label class="check marker-size" for="marker-size">Marker size <input type="range" id="marker-size" min="0.75" max="1.75" step="0.05" value="1.2"> <span id="marker-size-val">1.2x</span></label>
+    <div id="pin-hint" class="note">Shift+click the map to drop a pin; click a pin to remove it. Right-click anywhere (or click a marker) for "GPS here".</div>
+    <div id="pins-list"></div>
+  </section>
+
+  <section id="legend-section">
+    <h2>Shell icons</h2>
+    <div id="legend"></div>
+  </section>
+  <footer>Data: <span id="source"></span>, offline. Path of Titans belongs to Alderon Games.</footer>
+</aside>
+<button type="button" id="sidebar-toggle" title="Hide sidebar" aria-label="Hide sidebar" aria-controls="side" aria-expanded="true">&#x2039;</button>
+<main id="main">
+  <canvas id="map"></canvas>
+  <div id="gps-hud" class="gps-hud" hidden role="status" aria-live="polite">
+    <div class="gps-arrow-wrap"><span id="gps-arrow" class="gps-arrow">&#x25B2;</span></div>
+    <div class="gps-text">
+      <div class="gps-top"><b id="gps-label"></b><span id="gps-arrived" class="gps-arrived" hidden>Arrived!</span></div>
+      <div class="gps-bottom"><span id="gps-dist" class="gps-dist">&mdash;</span><span id="gps-cue" class="gps-cue"></span></div>
+    </div>
+    <button type="button" id="gps-focus" class="small quiet" title="Zoom to fit me and the GPS target">Focus</button>
+    <button type="button" id="gps-clear" class="small quiet gps-clear" title="Clear GPS" aria-label="Clear GPS">&times;</button>
+  </div>
+  <div id="map-popup" class="map-popup" hidden></div>
+  <div id="coords" class="coords"></div>
+  <div id="marker-tip" class="marker-tip" hidden></div>
+  <div id="loading" class="loading">Loading map...</div>
+</main>
+<script src="data/catalog.js"></script>
+<script src="data/gondwa_tlc.js"></script>
+<script src="quest_state.js"></script>
+<script src="assets/gondwa_tlc_water.js"></script>
+<script src="terrain_toggles.js"></script>
+<script src="poi_discovery.js"></script>
+  <script src="nesting.js"></script>
+  <script src="gps.js"></script>
+  <script src="app.js"></script>
+<script src="pages-static.js"></script>
+</body>
+</html>
